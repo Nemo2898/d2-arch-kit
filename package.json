@@ -1,0 +1,17 @@
+{
+  "name": "d2-arch-kit",
+  "version": "1.0.0",
+  "description": "High-Signal Codebase Parser + D2 SVG/PNG Architecture & Visual Diff CLI (Container-Scoped, Leaf-Folding, Optical Zoom)",
+  "type": "module",
+  "bin": {
+    "d2-arch": "./src/cli.mjs"
+  },
+  "scripts": {
+    "start": "node ./src/cli.mjs"
+  },
+  "dependencies": {
+    "@d2lang/d2": "^0.3.0",
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "license": "MIT"
+}
