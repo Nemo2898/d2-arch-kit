@@ -1,6 +1,4 @@
 node_modules/
-*.png
-*.svg
 actual.d2
 diff.d2
 target.d2

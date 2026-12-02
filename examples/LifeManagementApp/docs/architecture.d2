@@ -1,0 +1,173 @@
+title: |md
+  # LifeManagementApp — Whole Repository
+  Avalonia UI · .NET 9 · CommunityToolkit.Mvvm · EF Core / SQLite
+  **solid** = call / use · **dashed** = implements · **violet** = DI composition · **green** = persistence / model
+| {near: top-center}
+
+direction: down
+
+classes: {
+  impl: {style: {stroke: "#6b7280"; stroke-dash: 4}}
+  di: {style: {stroke: "#7c3aed"; stroke-dash: 2}}
+  data: {style: {stroke: "#059669"}}
+  nav: {style: {stroke: "#0284c7"}}
+}
+
+app: "Application — composition root" {
+  direction: right
+  style: {fill: "#f8fafc"; stroke: "#cbd5e1"; stroke-width: 2}
+
+  Program: Program {
+    shape: class
+    +Main(): void
+    +BuildAvaloniaApp(): AppBuilder
+  }
+
+  App: App {
+    shape: class
+    -Services: ServiceProvider
+    +Initialize(): void
+    +OnFrameworkInitializationCompleted(): void
+  }
+}
+
+views: "Views — Avalonia windows" {
+  direction: right
+  style: {fill: "#eff6ff"; stroke: "#93c5fd"; stroke-width: 2}
+
+  MainWindow: MainWindow {
+    shape: class
+    -_vm: HomeViewModel
+    -_repo: ITodoRepository
+    +OpenTodos_Click(): void
+  }
+
+  TodosWindow: TodosWindow {
+    shape: class
+    -_repo: ITodoRepository
+    -_vm: TodosViewModel
+    +Add_Click(): void
+    +Edit_Click(): void
+    +Done_Click(): void
+  }
+
+  EditTodoWindow: EditTodoWindow {
+    shape: class
+    -_repo: ITodoRepository
+    -_vm: EditTodoViewModel
+    +Save_Click(): void
+  }
+}
+
+viewmodels: "ViewModels — UI state" {
+  direction: right
+  style: {fill: "#faf5ff"; stroke: "#d8b4fe"; stroke-width: 2}
+
+  HomeViewModel: HomeViewModel {
+    shape: class
+    -_repo: ITodoRepository
+    -_weather: IWeatherService
+    +RefreshAsync(): Task
+  }
+
+  TodosViewModel: TodosViewModel {
+    shape: class
+    +Todos: ObservableCollection
+    +Reload(items): void
+  }
+
+  EditTodoViewModel: EditTodoViewModel {
+    shape: class
+    +Original: TodoItem
+    +BuildItem(): TodoItem
+  }
+}
+
+services: "Services — contracts + implementations" {
+  direction: right
+  style: {fill: "#f0fdf4"; stroke: "#86efac"; stroke-width: 2}
+
+  ITodoRepository: "«interface» ITodoRepository" {
+    shape: class
+    style: {stroke-dash: 4}
+    +GetAllAsync(): Task
+    +AddAsync(item): Task
+    +UpdateAsync(item): Task
+  }
+
+  TodoRepository: TodoRepository {
+    shape: class
+    -_db: TodoDbContext
+    +GetAllAsync(): Task
+    +AddAsync(item): Task
+    +UpdateAsync(item): Task
+  }
+
+  IWeatherService: "«interface» IWeatherService" {
+    shape: class
+    style: {stroke-dash: 4}
+    +GetCurrentAsync(): Task
+  }
+
+  OpenMeteoWeatherService: OpenMeteoWeatherService {
+    shape: class
+    -Url: string
+    +GetCurrentAsync(): Task
+  }
+}
+
+data: "Data — EF Core" {
+  direction: right
+  style: {fill: "#fff7ed"; stroke: "#fdba74"; stroke-width: 2}
+
+  TodoDbContext: TodoDbContext {
+    shape: class
+    +Todos: DbSet
+    +OnConfiguring(): void
+  }
+}
+
+models: "Models — domain" {
+  direction: right
+  style: {fill: "#fefce8"; stroke: "#fde047"; stroke-width: 2}
+
+  TodoItem: TodoItem {
+    shape: class
+    +Id: int
+    +Title: string
+    +Priority: int
+    +DueDate: DateTime
+    +IsDone: bool
+  }
+}
+
+# ---- composition / wiring ----
+app.Program -> app.App: "Avalonia bootstrap" {class: nav}
+app.App -> views.MainWindow: "DI resolve" {class: di}
+app.App -> services.ITodoRepository: "AddSingleton<I, Impl>" {class: di}
+app.App -> services.IWeatherService: "AddSingleton<I, Impl>" {class: di}
+
+# ---- navigation / view ownership ----
+views.MainWindow -> viewmodels.HomeViewModel: "new + DataContext" {class: nav}
+views.MainWindow -> views.TodosWindow: "ShowDialog(repo)" {class: nav}
+views.TodosWindow -> views.EditTodoWindow: "new(repo, item)" {class: nav}
+views.TodosWindow -> viewmodels.TodosViewModel: "DataContext" {class: nav}
+views.EditTodoWindow -> viewmodels.EditTodoViewModel: "new(editing)" {class: nav}
+
+# ---- calls ----
+viewmodels.HomeViewModel -> services.ITodoRepository: "GetAllAsync()"
+viewmodels.HomeViewModel -> services.IWeatherService: "GetCurrentAsync()"
+views.TodosWindow -> services.ITodoRepository: "GetAll / Update"
+views.EditTodoWindow -> services.ITodoRepository: "Add / Update"
+
+# ---- interface implementation ----
+services.TodoRepository -> services.ITodoRepository: "implements" {class: impl}
+services.OpenMeteoWeatherService -> services.IWeatherService: "implements" {class: impl}
+
+# ---- persistence / data flow ----
+services.TodoRepository -> data.TodoDbContext: "new; EnsureCreated" {class: data}
+data.TodoDbContext -> models.TodoItem: "DbSet<TodoItem>" {class: data}
+views.TodosWindow -> models.TodoItem: "Selected" {class: data}
+views.EditTodoWindow -> models.TodoItem: "editing" {class: data}
+viewmodels.HomeViewModel -> models.TodoItem: "Top 3 (LINQ)" {class: data}
+viewmodels.EditTodoViewModel -> models.TodoItem: "BuildItem" {class: data}
